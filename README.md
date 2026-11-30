@@ -14,23 +14,6 @@
 
 ---
 
-## Key UX & Visualization Highlights
-
-* **Editorial Light & "Flight Deck" Dark Mode**: Theme-aware CSS design tokens with instant switching and zero-flash pre-paint persistence.
-* **Global `⌘K` / `Ctrl+K` Command Palette**: Jump immediately to any page, airport (`ORD`, `ATL`, `DEN`), carrier, year filter (`2019–2023`), or theme preference.
-* **Interactive US Hub & Corridor Maps (`d3-geo` + `us-atlas`)**:
-  * **Hub Delay Map**: Proportional traffic bubbles colored by net delay (`dep + arr`), **All US / Northeast / Midwest / South / West** region zoom, and live cross-highlighting across Airport charts.
-  * **Corridor Arc Map**: Curved flight arcs with directional animated flight pulses and **Worst Delay Corridors / Busiest Corridors** toggles.
-* **Slide-Over Inspector Drawers**: Click any carrier, airport hub, or route corridor to inspect metrics, monthly trend sparklines, and deep-filtered drill-down links.
-* **Upgraded Chart Suite**:
-  * **Overview**: KPI strip with inline monthly SVG sparklines, interactive **Flight status breakdown** donut with live center readout, and an **Operational highlights** bento grid.
-  * **Airlines**: Leader-highlighted reliability rankings, **Flight Count vs. % Share** grouped bars, and a **Head-to-head carrier comparison** multi-line chart (up to 4 carriers).
-  * **Trends**: GitHub-style **Daily disruption calendar heatmap**, **14-day rolling average** overlay with interactive `<Brush>` zoom scrubber, and **Delay Minutes vs. % Share** stacked cause breakdown.
-  * **Pipeline Architecture**: Interactive ETL stage explorer with animated SVG data-flow connectors and expandable SQL/dbt snippets.
-* **Power-User Table & Nav UX**: Rank badges, inline micro-bars, one-click **Export CSV**, compact/comfortable density toggle, shimmer loading skeletons, responsive mobile navigation, and graceful offline/empty-state banners.
-
----
-
 ## Dashboard Showcase
 
 ### 1. Operations Overview
