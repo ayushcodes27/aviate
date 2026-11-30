@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { X, ArrowRight } from 'lucide-react';
 
@@ -37,18 +38,30 @@ export default function InspectorDrawer({
   children,
   actions,
 }: InspectorDrawerProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  return createPortal(
     <div className="drawer-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <aside className="drawer-panel" onClick={e => e.stopPropagation()}>
         {/* Header */}
@@ -136,7 +149,7 @@ export default function InspectorDrawer({
 
         {/* Actions */}
         {actions && actions.length > 0 && (
-          <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div style={{ paddingTop: '0.875rem', borderTop: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {actions.map((act, idx) => (
               <Link
                 key={idx}
@@ -162,6 +175,7 @@ export default function InspectorDrawer({
           </div>
         )}
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

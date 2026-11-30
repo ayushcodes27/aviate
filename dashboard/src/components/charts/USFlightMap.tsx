@@ -199,6 +199,8 @@ export default function USFlightMap({
   };
 
   const handleAirportClick = (airport: any) => {
+    setHoveredAirport(null);
+    onHoverAirport?.(null);
     if (onSelectAirport) {
       onSelectAirport(airport.raw);
       return;
@@ -429,7 +431,10 @@ export default function USFlightMap({
                     key={arc.key}
                     onMouseEnter={() => setHoveredRoute(arc)}
                     onMouseLeave={() => setHoveredRoute(null)}
-                    onClick={() => onSelectRoute?.(arc.raw)}
+                    onClick={() => {
+                      setHoveredRoute(null);
+                      onSelectRoute?.(arc.raw);
+                    }}
                     style={{ cursor: 'pointer' }}
                   >
                     <path d={arc.d} fill="none" stroke="transparent" strokeWidth={12 * Math.max(0.5, zoomScale)} />
