@@ -1,30 +1,47 @@
 export default function Loading() {
   return (
-    <div className="container animate-fade-in" style={{ opacity: 0.5 }}>
-      <div style={{ height: '40px', width: '30%', backgroundColor: 'var(--bg-panel)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-      <div style={{ height: '24px', width: '50%', backgroundColor: 'var(--bg-panel)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-      
-      <div className="panel" style={{ height: '100px', marginBottom: '1rem', display: 'flex', gap: '1rem', padding: '16px' }}>
-        <div style={{ flex: 1, backgroundColor: 'var(--bg-page)', borderRadius: '4px' }}></div>
-        <div style={{ flex: 1, backgroundColor: 'var(--bg-page)', borderRadius: '4px' }}></div>
-        <div style={{ flex: 1, backgroundColor: 'var(--bg-page)', borderRadius: '4px' }}></div>
-      </div>
-      
-      <div className="grid grid-cols-2" style={{ marginBottom: '1rem' }}>
-        <div className="panel" style={{ height: '350px' }}>
-          <div style={{ height: '24px', width: '40%', backgroundColor: 'var(--bg-page)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-          <div style={{ height: '280px', width: '100%', backgroundColor: 'var(--bg-page)', borderRadius: '4px' }}></div>
+    <div className="container animate-fade-in">
+      {/* Header Skeleton */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div className="skeleton" style={{ height: '28px', width: '240px' }} />
+          <div className="skeleton" style={{ height: '16px', width: '340px' }} />
         </div>
-        <div className="panel" style={{ height: '350px' }}>
-          <div style={{ height: '24px', width: '40%', backgroundColor: 'var(--bg-page)', borderRadius: '4px', marginBottom: '1rem' }}></div>
-          <div style={{ height: '280px', width: '100%', backgroundColor: 'var(--bg-page)', borderRadius: '4px' }}></div>
-        </div>
+        <div className="skeleton" style={{ height: '32px', width: '180px' }} />
       </div>
-      
-      <div className="panel" style={{ height: '400px' }}>
-        <div style={{ height: '40px', width: '100%', borderBottom: '1px solid var(--border-hairline)', marginBottom: '1rem' }}></div>
+
+      {/* Hero KPI Strip Skeleton */}
+      <div className="hero-kpi-strip">
+        {[0, 1, 2].map(i => (
+          <div key={i} className="hero-kpi-item" style={{ gap: '0.625rem' }}>
+            <div className="skeleton" style={{ height: '14px', width: '110px' }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+              <div className="skeleton" style={{ height: '36px', width: '96px' }} />
+              <div className="skeleton" style={{ height: '32px', width: '104px' }} />
+            </div>
+            <div className="skeleton" style={{ height: '12px', width: '130px' }} />
+          </div>
+        ))}
+      </div>
+
+      {/* Chart Panels Skeleton */}
+      <div className="grid grid-cols-2" style={{ marginBottom: '1.5rem' }}>
+        {[0, 1].map(i => (
+          <div key={i} className="panel" style={{ gap: '1rem' }}>
+            <div>
+              <div className="skeleton" style={{ height: '18px', width: '180px', marginBottom: '6px' }} />
+              <div className="skeleton" style={{ height: '13px', width: '260px' }} />
+            </div>
+            <div className="skeleton" style={{ height: '270px', width: '100%' }} />
+          </div>
+        ))}
+      </div>
+
+      {/* Table Skeleton */}
+      <div className="panel" style={{ gap: '0.75rem' }}>
+        <div className="skeleton" style={{ height: '34px', width: '260px' }} />
         {[...Array(5)].map((_, i) => (
-          <div key={i} style={{ height: '40px', width: '100%', borderBottom: '1px solid var(--border-hairline)', marginBottom: '0.5rem', backgroundColor: 'var(--bg-page)' }}></div>
+          <div key={i} className="skeleton" style={{ height: '38px', width: '100%' }} />
         ))}
       </div>
     </div>

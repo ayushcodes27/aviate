@@ -1,13 +1,16 @@
-import { supabase } from '@/lib/supabase';
-import BusiestAirportsBar from '@/components/charts/BusiestAirportsBar';
-import AirportDelayScatter from '@/components/charts/AirportDelayScatter';
-import AirportsTable from './AirportsTable';
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import DataStatusBanner from '@/components/DataStatusBanner';
+import AirportsAnalyticsClient from './AirportsAnalyticsClient';
 
-export default async function Airports({ searchParams }: { searchParams: { range?: string, airport?: string } }) {
-  const range = (await searchParams)?.range || 'all';
-  const airport = (await searchParams)?.airport;
+export default async function Airports({ searchParams }: { searchParams: Promise<{ range?: string; airport?: string }> }) {
+  const params = await searchParams;
+  const range = params?.range || 'all';
+  const airport = params?.airport;
   let airports: any[] = [];
+  let fetchFailed = false;
+
   try {
     let query = supabase.from('mart_airport_performance').select('*');
     if (range !== 'all') {
@@ -16,7 +19,10 @@ export default async function Airports({ searchParams }: { searchParams: { range
     if (airport) {
       query = query.eq('airport_code', airport);
     }
-    const { data } = await query;
+    const { data, error } = await query;
+    if (error) {
+      fetchFailed = true;
+    }
     if (data) {
       const agg = new Map<string, any>();
       data.forEach(row => {
@@ -27,7 +33,7 @@ export default async function Airports({ searchParams }: { searchParams: { range
             total_arrivals: 0,
             avg_departure_delay: 0,
             avg_arrival_delay: 0,
-            total_cancellations: 0
+            total_cancellations: 0,
           });
         }
         const curr = agg.get(row.airport_code);
@@ -40,18 +46,21 @@ export default async function Airports({ searchParams }: { searchParams: { range
         curr.total_arrivals += total_arr;
         curr.total_cancellations += Number(row.total_cancellations || 0);
       });
-      airports = Array.from(agg.values()).map(row => {
-        row.avg_departure_delay = row.total_departures > 0 ? row.avg_departure_delay / row.total_departures : 0;
-        row.avg_arrival_delay = row.total_arrivals > 0 ? row.avg_arrival_delay / row.total_arrivals : 0;
-        row.total_flights = row.total_departures + row.total_arrivals;
-        return row;
-      }).sort((a, b) => b.total_flights - a.total_flights);
+      airports = Array.from(agg.values())
+        .map(row => {
+          row.avg_departure_delay = row.total_departures > 0 ? row.avg_departure_delay / row.total_departures : 0;
+          row.avg_arrival_delay = row.total_arrivals > 0 ? row.avg_arrival_delay / row.total_arrivals : 0;
+          row.total_flights = row.total_departures + row.total_arrivals;
+          return row;
+        })
+        .sort((a, b) => b.total_flights - a.total_flights);
     }
   } catch (err) {
+    fetchFailed = true;
     console.error("Supabase fetch error:", err);
   }
 
-  const clearFilterHref = range !== 'all' ? `?range=${range}` : `?`;
+  const clearFilterHref = range !== 'all' ? `/airports?range=${range}` : `/airports`;
 
   return (
     <div className="container animate-fade-in">
@@ -67,53 +76,35 @@ export default async function Airports({ searchParams }: { searchParams: { range
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.375rem',
-                  padding: '0.2rem 0.5rem',
+                  padding: '0.2rem 0.6rem',
                   border: '1px solid var(--border-hairline)',
-                  borderRadius: '3px',
+                  borderRadius: '6px',
                   fontSize: '0.8125rem',
-                  color: 'var(--text-ink)',
-                  backgroundColor: 'var(--bg-panel)'
+                  fontFamily: 'var(--font-plex-mono), monospace',
+                  fontWeight: 600,
+                  color: 'var(--data-primary)',
+                  backgroundColor: 'var(--data-primary-soft)',
                 }}
               >
                 {airport} <span style={{ color: 'var(--text-muted)' }}>&times;</span>
               </Link>
             )}
           </div>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9375rem' }}>
+          <p>
             Departure and arrival volume and average delay offsets across US airports.
           </p>
         </div>
       </div>
 
-      {/* Visual Analytics Sections - Full Width Stacking */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2rem' }}>
+      <DataStatusBanner
+        isOffline={fetchFailed}
+        isEmpty={!fetchFailed && airports.length === 0}
+        resetHref={airport || range !== 'all' ? '/airports' : undefined}
+      />
 
-        {/* Full-Width Hero Scatter Plot */}
-        <div className="panel" style={{ width: '100%', padding: '1.25rem 1.5rem' }}>
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Departure vs arrival delay</h2>
-            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>
-              Operational matrix highlighting airport efficiency, delay accumulation, and en-route recovery.
-            </p>
-          </div>
-          <AirportDelayScatter data={airports} />
-        </div>
-
-        {/* Full-Width Volume Bar Chart */}
-        <div className="panel" style={{ width: '100%', padding: '1.25rem 1.5rem' }}>
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Busiest airports by volume</h2>
-            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>
-              Total flight departures and arrivals across primary hubs.
-            </p>
-          </div>
-          <BusiestAirportsBar data={airports} />
-        </div>
-
-      </div>
-
-      {/* Detailed Data Table */}
-      <AirportsTable data={airports} />
+      <Suspense fallback={null}>
+        <AirportsAnalyticsClient airports={airports} />
+      </Suspense>
     </div>
   );
 }

@@ -1,14 +1,24 @@
-import { supabase } from '@/lib/supabase';
-import RouteDelayBar from '@/components/charts/RouteDelayBar';
-import RoutesTable from './RoutesTable';
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+import DataStatusBanner from '@/components/DataStatusBanner';
+import RoutesAnalyticsClient from './RoutesAnalyticsClient';
 
-export default async function Routes({ searchParams }: { searchParams: { range?: string, carrier?: string } }) {
-  const range = (await searchParams)?.range || 'all';
-  const carrier = (await searchParams)?.carrier;
+export default async function Routes({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; carrier?: string; origin?: string }>;
+}) {
+  const params = await searchParams;
+  const range = params?.range || 'all';
+  const carrier = params?.carrier;
+  const origin = params?.origin;
   let routes: any[] = [];
+  let fetchFailed = false;
+
   try {
-    let query = supabase.from('mart_route_reliability')
+    let query = supabase
+      .from('mart_route_reliability')
       .select('*')
       .order('route_flights', { ascending: false })
       .limit(3000);
@@ -19,8 +29,13 @@ export default async function Routes({ searchParams }: { searchParams: { range?:
     if (carrier) {
       query = query.eq('carrier', carrier);
     }
+    if (origin) {
+      query = query.eq('origin', origin);
+    }
+
     const { data, error } = await query;
     if (error) {
+      fetchFailed = true;
       console.error("Supabase route error:", error);
     }
     if (data && data.length > 0) {
@@ -35,7 +50,7 @@ export default async function Routes({ searchParams }: { searchParams: { range?:
             route_flights: 0,
             delay_rate: 0,
             cancellation_rate: 0,
-            avg_route_delay: 0
+            avg_route_delay: 0,
           });
         }
         const curr = agg.get(key);
@@ -57,46 +72,78 @@ export default async function Routes({ searchParams }: { searchParams: { range?:
         .sort((a, b) => b.delay_rate - a.delay_rate);
     }
   } catch (err) {
+    fetchFailed = true;
     console.error("Supabase fetch error:", err);
   }
 
-  const clearFilterHref = range !== 'all' ? `?range=${range}` : `?`;
+  const buildClearHref = (omit: 'carrier' | 'origin') => {
+    const q = new URLSearchParams();
+    if (range !== 'all') q.set('range', range);
+    if (omit !== 'carrier' && carrier) q.set('carrier', carrier);
+    if (omit !== 'origin' && origin) q.set('origin', origin);
+    const qs = q.toString();
+    return qs ? `/routes?${qs}` : `/routes`;
+  };
 
   return (
     <div className="container animate-fade-in">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
             <h1>Route Performance</h1>
             {carrier && (
-              <Link 
-                href={clearFilterHref}
-                style={{ 
+              <Link
+                href={buildClearHref('carrier')}
+                style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.375rem',
-                  padding: '0.2rem 0.5rem',
+                  padding: '0.2rem 0.6rem',
                   border: '1px solid var(--border-hairline)',
-                  borderRadius: '3px',
+                  borderRadius: '6px',
                   fontSize: '0.8125rem',
-                  color: 'var(--text-ink)',
-                  backgroundColor: 'var(--bg-panel)'
+                  fontWeight: 500,
+                  color: 'var(--data-primary)',
+                  backgroundColor: 'var(--data-primary-soft)',
                 }}
               >
                 {carrier} <span style={{ color: 'var(--text-muted)' }}>&times;</span>
+              </Link>
+            )}
+            {origin && (
+              <Link
+                href={buildClearHref('origin')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.375rem',
+                  padding: '0.2rem 0.6rem',
+                  border: '1px solid var(--border-hairline)',
+                  borderRadius: '6px',
+                  fontSize: '0.8125rem',
+                  fontFamily: 'var(--font-plex-mono), monospace',
+                  fontWeight: 600,
+                  color: 'var(--data-primary)',
+                  backgroundColor: 'var(--data-primary-soft)',
+                }}
+              >
+                Origin: {origin} <span style={{ color: 'var(--text-muted)' }}>&times;</span>
               </Link>
             )}
           </div>
           <p>Origin-to-destination flight corridor reliability and delay rankings.</p>
         </div>
       </div>
-      
-      <div className="panel" style={{ marginBottom: '1.5rem' }}>
-        <h2>Worst routes by delay rate</h2>
-        <RouteDelayBar data={routes} />
-      </div>
-      
-      <RoutesTable data={routes} />
+
+      <DataStatusBanner
+        isOffline={fetchFailed}
+        isEmpty={!fetchFailed && routes.length === 0}
+        resetHref={carrier || origin || range !== 'all' ? '/routes' : undefined}
+      />
+
+      <Suspense fallback={null}>
+        <RoutesAnalyticsClient routes={routes} />
+      </Suspense>
     </div>
   );
 }
